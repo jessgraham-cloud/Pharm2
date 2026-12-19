@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="vitals">
+  <title>Medication Active-Recall Study Grid</title>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Figtree:wght@300..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Vitals) */
+      --background: #ffffff;
+      --surface-container-low: #f1f7f8;
+      --surface-container: #e3f1f3;
+      --surface-container-high: #d5e9ec;
+
+      /* Text */
+      --on-surface: #1b2b33;
+      --on-surface-variant: #46585f;
+
+      /* Rules */
+      --outline: #7b9198;
+      --outline-variant: #d5e3e5;
+
+      /* Accents */
+      --primary: #0f7c8a;
+      --primary-hover: #0b636f;
+      --on-primary: #ffffff;
+      --primary-container: #e3f1f3;
+      --on-primary-container: #0a5560;
+      --secondary: #1d5e3a;
+      --tertiary: #2e7d4f;
+      --error: #b3261e;
+      --on-error: #ffffff;
+
+      /* Semantic & status fills */
+      --positive: #2e7d4f;
+      --positive-bg: #e4f3ea;
+      --warning: #b86e00;
+      --warning-bg: #fdf2e0;
+      --error-bg: #fbe9e7;
+      --neutral-chip-bg: #eef3f5;
+      --neutral-chip-text: #384a52;
+      --cover-bg: #eef5f7;
+      --cover-bg-hover: #e1eff2;
+      --cover-border: #bfd4d8;
+
+      /* Data series */
+      --data-1: #0f7c8a;
+      --data-2: #2e7d4f;
+      --data-3: #b86e00;
+      --data-4: #5c5fb0;
+      --data-context: #b8c7ca;
+
+      /* Focus ring */
+      --focus: #0f7c8a;
+
+      /* Fonts */
+      --font-headline: 'Figtree', sans-serif;
+      --font-body: 'Atkinson Hyperlegible', sans-serif;
+      --font-label: 'Figtree', sans-serif;
+
+      /* Type scale (Dashboard / Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Shape & style effects */
+      --rounded: 0.625rem;
+      --rounded-lg: 0.875rem;
+      --rounded-full: 9999px;
+      --top-bar: 6px solid var(--primary);
+      --status-bar-width: 4px;
+      --card-border: 1px solid var(--outline-variant);
+      --card-lift: 0 1px 2px var(--outline-variant), 0 6px 16px var(--surface-container);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    .page-shell {
+      border-top: var(--top-bar);
+      min-height: 100vh;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1360px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Header / Title block */
+    .hero-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      letter-spacing: -0.015em;
+      line-height: 1.08;
+      color: var(--on-surface);
+    }
+
+    .lede {
+      margin: 0;
+      font-size: var(--subhead-size);
+      line-height: 1.55;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+    }
+
+    /* KPI Status Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .status-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      box-shadow: var(--card-lift);
+    }
+    .status-card[data-status="ok"] { border-left-color: var(--tertiary); }
+    .status-card[data-status="info"] { border-left-color: var(--primary); }
+    .status-card[data-status="watch"] { border-left-color: var(--warning); }
+
+    .kpi-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--headline-size);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .kpi-caption {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .kpi-caption[data-tone="ok"] {
+      color: var(--secondary);
+      font-weight: 700;
+    }
+
+    /* Controls & Filters Panel */
+    .controls-panel {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      box-shadow: var(--card-lift);
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: minmax(220px, 1.5fr) minmax(190px, 1.1fr) minmax(160px, 0.9fr) auto;
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+    }
+
+    .text-input,
+    .select-input {
+      height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      font-size: var(--body-size);
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .select-input {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+
+    .text-input:focus,
+    .select-input:focus {
+      border-color: var(--primary);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      white-space: nowrap;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-in-out), color var(--dur-micro) var(--ease-in-out), border-color var(--dur-micro) var(--ease-in-out);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container-low);
+    }
+
+    .btn-ghost {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container);
+    }
+    .btn-ghost[data-armed="true"] {
+      background: var(--error-bg);
+      color: var(--error);
+      border-color: var(--error);
+    }
+
+    /* Collapsible Add Medication Panel */
+    .add-drawer {
+      display: none;
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-md);
+      margin-top: var(--space-xs);
+    }
+    .add-drawer.open {
+      display: block;
+    }
+
+    .add-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .add-form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+
+    .inline-feedback {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .inline-feedback[data-tone="error"] {
+      color: var(--error);
+      font-weight: 700;
+    }
+    .inline-feedback[data-tone="ok"] {
+      color: var(--secondary);
+      font-weight: 700;
+    }
+
+    /* Keyboard Hint Strip */
+    .grid-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: 0 var(--space-xs);
+    }
+
+    .kbd-hint {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .kbd-key {
+      display: inline-block;
+      padding: 2px var(--space-xs);
+      border: 1px solid var(--outline-variant);
+      border-radius: 4px;
+      background: var(--background);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+
+    .live-status-text {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--on-primary-container);
+      background: var(--primary-container);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+    }
+
+    /* Study Table Container */
+    .table-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      box-shadow: var(--card-lift);
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    table.study-grid {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1080px;
+      table-layout: fixed;
+    }
+
+    table.study-grid thead th {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: left;
+      padding: var(--space-md);
+      border-bottom: 2px solid var(--outline-variant);
+      border-right: 1px solid var(--outline-variant);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    table.study-grid thead th:last-child {
+      border-right: none;
+    }
+
+    /* Proportional Column Widths */
+    .col-drug { width: 17%; }
+    .col-class { width: 15%; }
+    .col-use { width: 15%; }
+    .col-moa { width: 17%; }
+    .col-se { width: 17%; }
+    .col-nursing { width: 19%; }
+
+    table.study-grid tbody tr {
+      border-bottom: 1px solid var(--outline-variant);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    table.study-grid tbody tr:last-child {
+      border-bottom: none;
+    }
+    table.study-grid tbody tr:hover {
+      background: var(--surface-container-low);
+    }
+
+    table.study-grid tbody td {
+      padding: var(--space-sm);
+      vertical-align: top;
+      border-right: 1px solid var(--outline-variant);
+    }
+    table.study-grid tbody td:last-child {
+      border-right: none;
+    }
+
+    /* Drug Name Cell */
+    .drug-cell-inner {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding: var(--space-xs);
+    }
+
+    .drug-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1rem;
+      line-height: 1.3;
+      color: var(--on-surface);
+      word-break: break-word;
+    }
+
+    .drug-controls {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .mastery-btn {
+      width: 100%;
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--outline-variant);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--neutral-chip-bg);
+      color: var(--neutral-chip-text);
+      transition: background-color var(--dur-micro) var(--ease-in-out), color var(--dur-micro) var(--ease-in-out), border-color var(--dur-micro) var(--ease-in-out);
+    }
+    .mastery-btn:hover {
+      border-color: var(--outline);
+    }
+    .mastery-btn[data-level="Reviewed"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+    .mastery-btn[data-level="Mastered"] {
+      background: var(--positive-bg);
+      color: var(--secondary);
+      border-color: var(--tertiary);
+    }
+
+    .row-toggle-btn {
+      width: 100%;
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background: var(--background);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: background-color var(--dur-micro) var(--ease-in-out), color var(--dur-micro) var(--ease-in-out), border-color var(--dur-micro) var(--ease-in-out);
+    }
+    .row-toggle-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    /* Click-to-Reveal Cells */
+    .reveal-cell {
+      width: 100%;
+      min-height: 108px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px dashed var(--cover-border);
+      background: var(--cover-bg);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-in-out), border-color var(--dur-micro) var(--ease-in-out);
+    }
+
+    .reveal-cell:hover {
+      background: var(--cover-bg-hover);
+      border-color: var(--primary);
+    }
+
+    .reveal-cell[data-revealed="true"] {
+      border-style: solid;
+      border-color: transparent;
+      background: transparent;
+      justify-content: flex-start;
+      align-items: flex-start;
+      color: var(--on-surface);
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    .reveal-cell[data-revealed="true"]:hover {
+      background: var(--surface-container-low);
+      border-color: var(--outline-variant);
+    }
+
+    .reveal-cover-label {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-primary-container);
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .reveal-cover-sub {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+      text-align: center;
+    }
+
+    .reveal-content {
+      display: none;
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+      text-align: left;
+      width: 100%;
+    }
+
+    .reveal-cell[data-revealed="true"] .reveal-cover-label,
+    .reveal-cell[data-revealed="true"] .reveal-cover-sub {
+      display: none;
+    }
+
+    .reveal-cell[data-revealed="true"] .reveal-content {
+      display: block;
+    }
+
+    /* Inline Empty Row (only shown when filtered count === 0) */
+    .empty-row-cell {
+      padding: var(--space-xl) var(--space-lg);
+      text-align: center;
+    }
+
+    .empty-row-box {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+      max-width: 46ch;
+    }
+
+    .empty-row-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+    }
+
+    .empty-row-desc {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+
+    /* Subtle Page Footer */
+    .page-footer {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      padding: var(--space-xs) var(--space-xs) var(--space-lg);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .controls-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .toolbar-actions {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .controls-row {
+        grid-template-columns: 1fr;
+      }
+      .btn {
+        min-height: 44px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <main class="page-grid">
+      <header class="hero-header">
+        <h1 class="title">Master Pharmacology Study Grid</h1>
+        <p class="lede">Active-recall clinical reference covering drug classes, suffixes, mechanisms, side effects, and priority nursing considerations. Click any covered box—or navigate with Arrow keys and press Space or Enter—to uncover answers.</p>
+      </header>
+
+      <section class="kpi-grid" aria-label="Study progress summary">
+        <div class="status-card" data-status="info">
+          <span class="kpi-label">Visible Medications</span>
+          <span class="kpi-value" id="kpi-visible">20</span>
+          <span class="kpi-caption" id="kpi-total-cap">20 total in master list</span>
+        </div>
+        <div class="status-card" data-status="ok">
+          <span class="kpi-label">Mastered</span>
+          <span class="kpi-value" id="kpi-mastered">0</span>
+          <span class="kpi-caption" data-tone="ok" id="kpi-mastered-pct">0% of master list</span>
+        </div>
+        <div class="status-card" data-status="watch">
+          <span class="kpi-label">Reviewed</span>
+          <span class="kpi-value" id="kpi-reviewed">0</span>
+          <span class="kpi-caption" id="kpi-unreviewed-cap">20 unreviewed remaining</span>
+        </div>
+        <div class="status-card" data-status="info">
+          <span class="kpi-label">Cells Uncovered</span>
+          <span class="kpi-value" id="kpi-uncovered">0 / 100</span>
+          <span class="kpi-caption">Active recall across visible rows</span>
+        </div>
+      </section>
+
+      <section class="controls-panel" aria-label="Study filters and actions">
+        <div class="controls-row">
+          <div class="field-group">
+            <label class="field-label" for="search-input">Search Medications</label>
+            <input class="text-input" type="search" id="search-input" placeholder="Generic, brand, class, suffix, or note…">
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="system-filter">System / Category</label>
+            <select class="select-input" id="system-filter">
+              <option value="All">All Systems / Categories</option>
+              <option value="Cardiovascular">Cardiovascular</option>
+              <option value="Endocrine & Metabolic">Endocrine &amp; Metabolic</option>
+              <option value="Gastrointestinal & Nutrition">Gastrointestinal &amp; Nutrition</option>
+              <option value="Infectious Disease (TB)">Infectious Disease (TB)</option>
+              <option value="Neurologic & Pain">Neurologic &amp; Pain</option>
+              <option value="Psychiatric & Substance Use">Psychiatric &amp; Substance Use</option>
+              <option value="Respiratory & Allergy">Respiratory &amp; Allergy</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="mastery-filter">Mastery Level</label>
+            <select class="select-input" id="mastery-filter">
+              <option value="All">All Mastery Levels</option>
+              <option value="Unreviewed">Unreviewed</option>
+              <option value="Reviewed">Reviewed</option>
+              <option value="Mastered">Mastered</option>
+            </select>
+          </div>
+
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-primary" id="btn-uncover-all">Uncover All</button>
+            <button type="button" class="btn btn-secondary" id="btn-cover-all">Cover All</button>
+            <button type="button" class="btn btn-ghost" id="btn-toggle-add" aria-expanded="false" aria-controls="add-drawer">+ Add Medication</button>
+            <button type="button" class="btn btn-ghost" id="btn-reset-progress" data-armed="false">Reset Progress</button>
+          </div>
+        </div>
+
+        <div class="add-drawer" id="add-drawer">
+          <form id="add-med-form" novalidate>
+            <div class="add-form-grid">
+              <div class="field-group">
+                <label class="field-label" for="new-name">Drug Name — Generic (Brand)</label>
+                <input class="text-input" type="text" id="new-name" name="name" placeholder="e.g., Metoprolol (Lopressor)" required>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="new-system">System / Category</label>
+                <select class="select-input" id="new-system" name="system">
+                  <option value="Cardiovascular">Cardiovascular</option>
+                  <option value="Endocrine & Metabolic">Endocrine &amp; Metabolic</option>
+                  <option value="Gastrointestinal & Nutrition">Gastrointestinal &amp; Nutrition</option>
+                  <option value="Infectious Disease (TB)">Infectious Disease (TB)</option>
+                  <option value="Neurologic & Pain">Neurologic &amp; Pain</option>
+                  <option value="Psychiatric & Substance Use">Psychiatric &amp; Substance Use</option>
+                  <option value="Respiratory & Allergy">Respiratory &amp; Allergy</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="new-class">Drug Class &amp; Suffix</label>
+                <input class="text-input" type="text" id="new-class" name="drugClass" placeholder="e.g., Beta blocker · Suffix: -olol" required>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="new-use">Use</label>
+                <input class="text-input" type="text" id="new-use" name="use" placeholder="Primary indications" required>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="new-moa">How It Works</label>
+                <input class="text-input" type="text" id="new-moa" name="howItWorks" placeholder="Mechanism of action" required>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="new-se">Side Effects</label>
+                <input class="text-input" type="text" id="new-se" name="sideEffects" placeholder="Common effects &amp; red flags" required>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="new-nursing">Nursing Considerations</label>
+                <input class="text-input" type="text" id="new-nursing" name="nursing" placeholder="Checks, labs, interactions &amp; teaching" required>
+              </div>
+            </div>
+            <div class="add-form-actions">
+              <button type="submit" class="btn btn-primary">Save Medication</button>
+              <button type="button" class="btn btn-ghost" id="btn-cancel-add">Cancel</button>
+              <p class="inline-feedback" id="add-feedback" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <div class="grid-meta-bar">
+        <div class="kbd-hint" aria-label="Keyboard navigation shortcuts">
+          <span>Keyboard navigation:</span>
+          <span><kbd class="kbd-key">↑</kbd> <kbd class="kbd-key">↓</kbd> <kbd class="kbd-key">←</kbd> <kbd class="kbd-key">→</kbd> Move between cells</span>
+          <span><kbd class="kbd-key">Space</kbd> / <kbd class="kbd-key">Enter</kbd> Uncover or cover cell</span>
+          <span><kbd class="kbd-key">Tab</kbd> Enter or exit grid</span>
+        </div>
+        <span class="live-status-text" id="status-banner" aria-live="polite">Showing 20 medications</span>
+      </div>
+
+      <section class="table-card" aria-label="Interactive pharmacology active-recall table">
+        <div class="table-scroll">
+          <table class="study-grid" id="study-grid" role="grid" aria-label="Medication active-recall matrix">
+            <thead>
+              <tr>
+                <th scope="col" class="col-drug">Drug Name</th>
+                <th scope="col" class="col-class">Drug Class</th>
+                <th scope="col" class="col-use">Use</th>
+                <th scope="col" class="col-moa">How It Works</th>
+                <th scope="col" class="col-se">Side Effects</th>
+                <th scope="col" class="col-nursing">Nursing Considerations</th>
+              </tr>
+            </thead>
+            <tbody id="grid-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="page-footer">
+        Compiled from Kaplan Pharmacology A review materials and disulfiram clinical reference notes for NCLEX active-recall practice.
+      </footer>
+    </main>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    (function () {
+      const MASTERY_CYCLE = [`Unreviewed`, `Reviewed`, `Mastered`];
+
+      const REVEAL_COLUMNS = [
+        { key: `drugClass`, label: `Drug Class` },
+        { key: `use`, label: `Use` },
+        { key: `howItWorks`, label: `How It Works` },
+        { key: `sideEffects`, label: `Side Effects` },
+        { key: `nursing`, label: `Nursing Considerations` }
+      ];
+
+      const DEFAULT_MEDS = [
+        {
+          id: `disulfiram`,
+          name: `Disulfiram (Antabuse)`,
+          system: `Psychiatric & Substance Use`,
+          drugClass: `Alcohol-deterrent (aldehyde dehydrogenase inhibitor)`,
+          use: `Supports abstinence in motivated clients with alcohol use disorder (not for acute withdrawal).`,
+          howItWorks: `Inhibits aldehyde dehydrogenase so alcohol intake causes acetaldehyde accumulation and a severe aversive reaction.`,
+          sideEffects: `With alcohol: flushing, sweating, throbbing headache, tachycardia, respiratory distress, nausea, and vomiting.`,
+          nursing: `Assess client readiness and alcohol history before starting. Teach to avoid hidden alcohol in foods, elixirs/medications, mouthwashes, and skin rubs. Contrast with diazepam (used for acute withdrawal).`
+        },
+        {
+          id: `diazepam`,
+          name: `Diazepam (Valium)`,
+          system: `Psychiatric & Substance Use`,
+          drugClass: `Benzodiazepine · Suffix: -pam`,
+          use: `Acute alcohol withdrawal management, severe anxiety, muscle spasms, and acute seizures.`,
+          howItWorks: `Enhances GABA-mediated chloride influx in the CNS, producing calming, anticonvulsant, and sedative effects.`,
+          sideEffects: `Drowsiness, dizziness, ataxia, hypotension, and respiratory depression (compounded by CNS depressants).`,
+          nursing: `Monitor respiratory rate and sedation level closely. Avoid alcohol and other CNS depressants; taper gradually rather than stopping abruptly.`
+        },
+        {
+          id: `beclomethasone`,
+          name: `Beclomethasone (Qvar / Beconase)`,
+          system: `Respiratory & Allergy`,
+          drugClass: `Inhaled / intranasal corticosteroid · Suffix: -asone`,
+          use: `Long-term maintenance of chronic asthma and allergic rhinitis (not for acute bronchospasm).`,
+          howItWorks: `Reduces airway and nasal mucosal inflammation gradually by suppressing inflammatory mediators.`,
+          sideEffects: `Oral or nasal fungal infections (candidiasis), epistaxis, dry or irritated mucosa, lightheadedness.`,
+          nursing: `Peak effect may take up to 3 weeks; verify inhaler or spray technique and instruct to rinse mouth after inhalation. Not a rescue inhaler; use cautiously with tuberculosis.`
+        },
+        {
+          id: `montelukast`,
+          name: `Montelukast (Singulair)`,
+          system: `Respiratory & Allergy`,
+          drugClass: `Leukotriene receptor antagonist · Suffix: -lukast`,
+          use: `Chronic asthma prophylaxis and exercise-induced bronchospasm (EIB) prevention.`,
+          howItWorks: `Blocks leukotriene receptors in airways to decrease edema, mucus secretion, and smooth muscle constriction.`,
+          sideEffects: `Fatigue, nasal congestion, headache, rash; monitor for neuropsychiatric mood changes.`,
+          nursing: `Administer in the evening for asthma or ~2 hours before exercise for EIB. Not for acute attacks; client must keep a rapid-acting rescue bronchodilator available.`
+        },
+        {
+          id: `phenytoin`,
+          name: `Phenytoin (Dilantin)`,
+          system: `Neurologic & Pain`,
+          drugClass: `Anticonvulsant (hydantoin)`,
+          use: `Prophylaxis and control of tonic-clonic and focal (partial) seizures.`,
+          howItWorks: `Stabilizes neuronal membranes by slowing voltage-gated sodium channel recovery, limiting seizure spread.`,
+          sideEffects: `Drowsiness, ataxia, nystagmus, gingival hyperplasia, and harmless pink or brown urine.`,
+          nursing: `Monitor sedation and ataxia closely (especially during the first 72 hours) and reinforce meticulous oral hygiene. Avoid alcohol and CNS depressants; taper slowly rather than stopping abruptly.`
+        },
+        {
+          id: `simvastatin-lovastatin`,
+          name: `Simvastatin / Lovastatin (Zocor / Mevacor)`,
+          system: `Cardiovascular`,
+          drugClass: `HMG-CoA reductase inhibitor (Statin) · Suffix: -statin`,
+          use: `Hyperlipidemia and primary or secondary cardiovascular risk reduction.`,
+          howItWorks: `Competitively inhibits hepatic HMG-CoA reductase, reducing cholesterol synthesis and increasing LDL clearance.`,
+          sideEffects: `Muscle pain or weakness (myopathy/rhabdomyolysis), elevated LFTs, dark urine, jaundice.`,
+          nursing: `Check lipid panel (LDL/HDL) and LFTs (6–12 weeks after start, then every 6 months). Teach to report unexplained muscle pain immediately, avoid large grapefruit intake, and never double a missed dose.`
+        },
+        {
+          id: `amlodipine`,
+          name: `Amlodipine (Norvasc)`,
+          system: `Cardiovascular`,
+          drugClass: `Dihydropyridine calcium channel blocker · Suffix: -dipine`,
+          use: `Hypertension and chronic stable or vasospastic angina.`,
+          howItWorks: `Inhibits calcium ion influx into vascular smooth muscle, dilating peripheral arteries and reducing myocardial oxygen demand.`,
+          sideEffects: `Headache, fatigue, peripheral edema, dizziness, dyspnea; red flag: facial or severe extremity swelling.`,
+          nursing: `Monitor blood pressure, angina frequency, and peripheral edema/heart failure signs; store at room temperature. Dry cough is associated with ACE inhibitors (-pril), not amlodipine.`
+        },
+        {
+          id: `digoxin`,
+          name: `Digoxin (Lanoxin)`,
+          system: `Cardiovascular`,
+          drugClass: `Cardiac glycoside`,
+          use: `Heart failure with reduced ejection fraction and atrial arrhythmias (rate control).`,
+          howItWorks: `Increases myocardial contractility (positive inotrope) while slowing AV node conduction (negative chronotrope).`,
+          sideEffects: `Bradycardia, AV block, GI toxicity (anorexia, nausea, vomiting), and visual halos.`,
+          nursing: `High-alert narrow therapeutic index (oral maintenance typically 0.125–0.5 mg/day). Check apical pulse and toxicity signs before giving; digoxin immune Fab is the antidote for severe overdose.`
+        },
+        {
+          id: `aspirin`,
+          name: `Aspirin (Bayer / Ecotrin)`,
+          system: `Cardiovascular`,
+          drugClass: `Salicylate / NSAID / antiplatelet`,
+          use: `Mild-to-moderate pain, fever, and TIA or myocardial infarction prophylaxis.`,
+          howItWorks: `Irreversibly inhibits cyclooxygenase (COX) enzymes, blocking prostaglandin synthesis and platelet aggregation.`,
+          sideEffects: `Nausea, vomiting, GI bleeding, and tinnitus; severe toxicity causes hyperventilation and convulsions.`,
+          nursing: `Assess for GI bleeding, bruising, and ringing in the ears (tinnitus) as an early marker of salicylate toxicity; administer with food or milk to minimize gastric irritation.`
+        },
+        {
+          id: `regular-insulin`,
+          name: `Regular Insulin (Humulin R / Novolin R)`,
+          system: `Endocrine & Metabolic`,
+          drugClass: `Short-acting pancreatic hormone`,
+          use: `Blood glucose lowering and intravenous glycemic control in diabetic ketoacidosis (DKA).`,
+          howItWorks: `Promotes cellular glucose uptake and shifts potassium intracellularly (IV onset 30–60 min, peak 2–3 hr, duration 4–6 hr).`,
+          sideEffects: `Hypoglycemia (diaphoresis, tremor, confusion) and hypokalemia.`,
+          nursing: `Monitor blood glucose, serum potassium (K+), urine/serum ketones, and DKA resolution. Regular short-acting insulin is the standard insulin for IV DKA protocols.`
+        },
+        {
+          id: `hydrocortisone`,
+          name: `Hydrocortisone (Solu-Cortef / Cortef)`,
+          system: `Endocrine & Metabolic`,
+          drugClass: `Short-acting systemic corticosteroid · Suffix: -cortisone / -olone`,
+          use: `Severe systemic inflammation, adrenal insufficiency, and acute allergic or autoimmune flares.`,
+          howItWorks: `Suppresses inflammatory mediators and dampens immune cell migration and cytokine release.`,
+          sideEffects: `Hyperglycemia, peptic ulcers, muscle wasting, fluid retention, hypokalemia (K+ loss), moon face.`,
+          nursing: `Administer with food or milk to reduce GI irritation; monitor blood glucose, blood pressure, and electrolytes; taper systemic therapy rather than stopping abruptly.`
+        },
+        {
+          id: `fentanyl`,
+          name: `Fentanyl (Duragesic)`,
+          system: `Neurologic & Pain`,
+          drugClass: `Transdermal opioid analgesic (Schedule II)`,
+          use: `Severe chronic or cancer-related pain in opioid-tolerant clients.`,
+          howItWorks: `Potent mu-opioid receptor agonist delivering continuous analgesia (transdermal onset ~8–12 hr; change every 72 hr).`,
+          sideEffects: `Respiratory depression, somnolence, urinary retention, pruritus, constipation.`,
+          nursing: `Bridge initial onset with a short-acting opioid for breakthrough pain. Monitor respiratory status even after patch removal because residual medication lingers in subcutaneous tissue.`
+        },
+        {
+          id: `hydromorphone`,
+          name: `Hydromorphone (Dilaudid)`,
+          system: `Neurologic & Pain`,
+          drugClass: `Opioid analgesic (Schedule II) · Suffix: -morphone`,
+          use: `Moderate-to-severe acute or post-operative pain.`,
+          howItWorks: `Binds central mu-opioid receptors to inhibit ascending nociceptive pain transmission.`,
+          sideEffects: `Respiratory depression, marked sedation, hypotension, constipation, physical dependence.`,
+          nursing: `Check respiratory rate, sedation score, pain rating, and IV patency before administration. High abuse potential; keep naloxone readily available for respiratory reversal.`
+        },
+        {
+          id: `zolmitriptan`,
+          name: `Zolmitriptan (Zomig)`,
+          system: `Neurologic & Pain`,
+          drugClass: `Selective serotonin (5-HT1B/1D) agonist · Suffix: -triptan`,
+          use: `Acute abortive treatment of migraine headaches (not for migraine prevention).`,
+          howItWorks: `Constricts dilated cranial blood vessels and inhibits trigeminal neurogenic inflammation.`,
+          sideEffects: `Dizziness, paresthesia, flushing, and chest or jaw tightness (evaluate for vasospasm/ischemia).`,
+          nursing: `Take at first sign of migraine; avoid medication overuse and screen for coronary artery disease. Distinguish from macrolide antibiotics (-mycin) and prophylactic agents.`
+        },
+        {
+          id: `haloperidol`,
+          name: `Haloperidol (Haldol)`,
+          system: `Psychiatric & Substance Use`,
+          drugClass: `First-generation (typical) antipsychotic`,
+          use: `Acute and chronic psychosis, severe agitation, and Tourette syndrome.`,
+          howItWorks: `Blocks postsynaptic dopamine (D2) receptors in the brain to reduce psychotic symptoms and tics.`,
+          sideEffects: `Extrapyramidal symptoms (EPS), tardive dyskinesia (TD), drowsiness, dizziness, orthostatic hypotension.`,
+          nursing: `Assess regularly for EPS/TD (involuntary facial or limb movements), sedation, and orthostasis; teach client to rise slowly and report movement changes promptly.`
+        },
+        {
+          id: `chlorpromazine`,
+          name: `Chlorpromazine (Thorazine)`,
+          system: `Psychiatric & Substance Use`,
+          drugClass: `Phenothiazine first-generation antipsychotic · Suffix: -azine`,
+          use: `Schizophrenia, acute psychotic episodes, and intractable hiccups.`,
+          howItWorks: `Blocks dopamine (D2) as well as alpha-adrenergic, histaminic, and muscarinic receptors.`,
+          sideEffects: `Dry mouth, photosensitivity, drowsiness, orthostasis, EPS; red flag: agranulocytosis.`,
+          nursing: `Monitor orthostatic blood pressure, EPS, and CBC/WBC counts. Advise client to rise slowly, use sunblock and protective clothing, and report sore throat or fever immediately.`
+        },
+        {
+          id: `loperamide`,
+          name: `Loperamide (Imodium)`,
+          system: `Gastrointestinal & Nutrition`,
+          drugClass: `Antidiarrheal (peripheral opioid-receptor agonist)`,
+          use: `Acute non-invasive diarrhea and chronic non-infectious diarrhea.`,
+          howItWorks: `Stimulates intestinal mu-opioid receptors to slow GI peristalsis and increase water absorption.`,
+          sideEffects: `Dry mouth, drowsiness, abdominal discomfort, constipation.`,
+          nursing: `Promote hydration (6–8 glasses/day) and observe max 8 mg/24 hr OTC limit. Red flags: fever >101°F or bloody stools (rule out C. diff); avoid tonic water (QT arrhythmia risk).`
+        },
+        {
+          id: `folic-acid`,
+          name: `Folic Acid / Folate (Folvite)`,
+          system: `Gastrointestinal & Nutrition`,
+          drugClass: `Water-soluble B vitamin (Vitamin B9)`,
+          use: `Megaloblastic anemia, pregnancy prophylaxis, and nutritional support in alcohol use disorder/liver disease.`,
+          howItWorks: `Serves as an essential coenzyme for DNA synthesis and red blood cell maturation.`,
+          sideEffects: `Very low incidence of adverse effects (occasional mild GI upset).`,
+          nursing: `Review supplement adherence and encourage folate-rich foods such as bran, beans, citrus fruits, and dark leafy greens.`
+        },
+        {
+          id: `isoniazid`,
+          name: `Isoniazid (INH / Nydrazid)`,
+          system: `Infectious Disease (TB)`,
+          drugClass: `Antitubercular agent`,
+          use: `Active tuberculosis (multi-drug regimen) and latent TB prophylaxis.`,
+          howItWorks: `Inhibits mycolic acid synthesis, disrupting the mycobacterial cell wall.`,
+          sideEffects: `Hepatitis/hepatotoxicity, peripheral neuropathy, rash, drug-induced fever.`,
+          nursing: `Administer before meals for best absorption; monitor LFTs and tingling/numbness in extremities (peripheral neuropathy); commonly co-administered with rifampin.`
+        },
+        {
+          id: `rifampin`,
+          name: `Rifampin (Rifadin)`,
+          system: `Infectious Disease (TB)`,
+          drugClass: `Rifamycin antibiotic`,
+          use: `Active tuberculosis (paired with isoniazid) and meningococcal carrier prophylaxis.`,
+          howItWorks: `Inhibits bacterial DNA-dependent RNA polymerase to block microbial RNA synthesis.`,
+          sideEffects: `Hepatotoxicity, GI upset, and red-orange discoloration of urine, sweat, saliva, and tears.`,
+          nursing: `Monitor LFTs and review CYP450 drug interactions (reduces efficacy of oral contraceptives and warfarin); reassure patient that orange-red body fluids are expected and can stain contact lenses.`
+        }
+      ];
+
+      let meds = DEFAULT_MEDS.map((m) => Object.assign({}, m));
+      let masteryMap = {};
+      let revealedMap = {};
+      let filters = { search: ``, system: `All`, mastery: `All` };
+      let visibleRows = [];
+
+      function getMastery(id) {
+        const val = masteryMap[id];
+        return MASTERY_CYCLE.includes(val) ? val : `Unreviewed`;
+      }
+
+      function isCellRevealed(id, colKey) {
+        return Boolean(revealedMap[id + `:` + colKey]);
+      }
+
+      function setCellRevealed(id, colKey, state) {
+        const key = id + `:` + colKey;
+        if (state) {
+          revealedMap[key] = true;
+        } else {
+          delete revealedMap[key];
+        }
+      }
+
+      async function persistState() {
+        if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+        try {
+          const customMeds = meds.filter((m) => !DEFAULT_MEDS.some((d) => d.id === m.id));
+          await window.notebookAppApi.setAppState({
+            masteryMap: masteryMap,
+            revealedMap: revealedMap,
+            customMeds: customMeds,
+            filters: filters
+          });
+        } catch (err) {
+          // Graceful no-op if host state quota or sandbox restricts saving
+        }
+      }
+
+      function matchesFilters(med) {
+        if (filters.system !== `All` && med.system !== filters.system) return false;
+        if (filters.mastery !== `All` && getMastery(med.id) !== filters.mastery) return false;
+        const q = filters.search.trim().toLowerCase();
+        if (!q) return true;
+        const haystack = [
+          med.name,
+          med.system,
+          med.drugClass,
+          med.use,
+          med.howItWorks,
+          med.sideEffects,
+          med.nursing
+        ].join(` `).toLowerCase();
+        return haystack.includes(q);
+      }
+
+      function updateMetrics() {
+        const kpiVisible = document.getElementById(`kpi-visible`);
+        const kpiTotalCap = document.getElementById(`kpi-total-cap`);
+        const kpiMastered = document.getElementById(`kpi-mastered`);
+        const kpiMasteredPct = document.getElementById(`kpi-mastered-pct`);
+        const kpiReviewed = document.getElementById(`kpi-reviewed`);
+        const kpiUnreviewedCap = document.getElementById(`kpi-unreviewed-cap`);
+        const kpiUncovered = document.getElementById(`kpi-uncovered`);
+        const statusBanner = document.getElementById(`status-banner`);
+
+        let masteredCount = 0;
+        let reviewedCount = 0;
+        let unreviewedCount = 0;
+        meds.forEach((m) => {
+          const lvl = getMastery(m.id);
+          if (lvl === `Mastered`) masteredCount += 1;
+          else if (lvl === `Reviewed`) reviewedCount += 1;
+          else unreviewedCount += 1;
+        });
+
+        let uncoveredCells = 0;
+        const totalVisibleCells = visibleRows.length * REVEAL_COLUMNS.length;
+        visibleRows.forEach((m) => {
+          REVEAL_COLUMNS.forEach((col) => {
+            if (isCellRevealed(m.id, col.key)) uncoveredCells += 1;
+          });
+        });
+
+        const pct = meds.length ? Math.round((masteredCount / meds.length) * 100) : 0;
+
+        if (kpiVisible) kpiVisible.textContent = String(visibleRows.length);
+        if (kpiTotalCap) kpiTotalCap.textContent = meds.length + ` total in master list`;
+        if (kpiMastered) kpiMastered.textContent = String(masteredCount);
+        if (kpiMasteredPct) kpiMasteredPct.textContent = pct + `% of master list`;
+        if (kpiReviewed) kpiReviewed.textContent = String(reviewedCount);
+        if (kpiUnreviewedCap) kpiUnreviewedCap.textContent = unreviewedCount + ` unreviewed remaining`;
+        if (kpiUncovered) kpiUncovered.textContent = uncoveredCells + ` / ` + totalVisibleCells;
+        if (statusBanner) {
+          statusBanner.textContent = `Showing ` + visibleRows.length + ` of ` + meds.length + ` medications`;
+        }
+      }
+
+      function focusGridCell(rowIndex, colIndex, preferMasteryBtn) {
+        const tbody = document.getElementById(`grid-tbody`);
+        if (!tbody) return;
+        const clampedRow = Math.max(0, Math.min(visibleRows.length - 1, rowIndex));
+        const clampedCol = Math.max(0, Math.min(REVEAL_COLUMNS.length, colIndex));
+
+        let selector = `[data-row="` + clampedRow + `"][data-col="` + clampedCol + `"]`;
+        if (clampedCol === 0) {
+          selector = preferMasteryBtn
+            ? `button.mastery-btn[data-row="` + clampedRow + `"]`
+            : `button.row-toggle-btn[data-row="` + clampedRow + `"]`;
+        }
+
+        const target = tbody.querySelector(selector);
+        if (target) {
+          target.focus();
+          target.scrollIntoView({ block: `nearest`, inline: `nearest` });
+        }
+      }
+
+      function handleGridKeydown(e) {
+        const target = e.target;
+        if (!target || !target.dataset || target.dataset.row === undefined) return;
+
+        const rowIdx = Number(target.dataset.row);
+        const colIdx = Number(target.dataset.col);
+        const key = e.key;
+
+        if (key === `ArrowRight`) {
+          e.preventDefault();
+          if (colIdx === 0 && target.classList.contains(`mastery-btn`)) {
+            focusGridCell(rowIdx, 0, false);
+          } else if (colIdx < REVEAL_COLUMNS.length) {
+            focusGridCell(rowIdx, colIdx + 1, false);
+          }
+          return;
+        }
+
+        if (key === `ArrowLeft`) {
+          e.preventDefault();
+          if (colIdx === 0 && target.classList.contains(`row-toggle-btn`)) {
+            focusGridCell(rowIdx, 0, true);
+          } else if (colIdx === 1) {
+            focusGridCell(rowIdx, 0, false);
+          } else if (colIdx > 1) {
+            focusGridCell(rowIdx, colIdx - 1, false);
+          }
+          return;
+        }
+
+        if (key === `ArrowDown`) {
+          e.preventDefault();
+          if (rowIdx < visibleRows.length - 1) {
+            focusGridCell(rowIdx + 1, colIdx, target.classList.contains(`mastery-btn`));
+          }
+          return;
+        }
+
+        if (key === `ArrowUp`) {
+          e.preventDefault();
+          if (rowIdx > 0) {
+            focusGridCell(rowIdx - 1, colIdx, target.classList.contains(`mastery-btn`));
+          }
+          return;
+        }
+
+        if (key === ` ` || key === `Spacebar` || key === `Enter`) {
+          e.preventDefault();
+          target.click();
+        }
+      }
+
+      function updateRowToggleLabel(rowEl, med) {
+        const rowBtn = rowEl.querySelector(`.row-toggle-btn`);
+        if (!rowBtn) return;
+        const allOpen = REVEAL_COLUMNS.every((c) => isCellRevealed(med.id, c.key));
+        rowBtn.textContent = allOpen ? `Cover Row` : `Uncover Row`;
+        rowBtn.setAttribute(`aria-label`, (allOpen ? `Cover all cells for ` : `Uncover all cells for `) + med.name);
+      }
+
+      function renderTable() {
+        const tbody = document.getElementById(`grid-tbody`);
+        if (!tbody) return;
+
+        visibleRows = meds.filter(matchesFilters);
+        tbody.innerHTML = ``;
+
+        if (visibleRows.length === 0) {
+          const emptyTr = document.createElement(`tr`);
+          const emptyTd = document.createElement(`td`);
+          emptyTd.colSpan = 6;
+          emptyTd.className = `empty-row-cell`;
+
+          const box = document.createElement(`div`);
+          box.className = `empty-row-box`;
+
+          const title = document.createElement(`p`);
+          title.className = `empty-row-title`;
+          title.textContent = `No medications match these filters`;
+
+          const desc = document.createElement(`p`);
+          desc.className = `empty-row-desc`;
+          desc.textContent = `Adjust your search text, System / Category filter, or Mastery selection to bring medications back into view.`;
+
+          const clearBtn = document.createElement(`button`);
+          clearBtn.type = `button`;
+          clearBtn.className = `btn btn-secondary`;
+          clearBtn.textContent = `Clear Filters`;
+          clearBtn.addEventListener(`click`, function () {
+            filters.search = ``;
+            filters.system = `All`;
+            filters.mastery = `All`;
+            const searchEl = document.getElementById(`search-input`);
+            const sysEl = document.getElementById(`system-filter`);
+            const mastEl = document.getElementById(`mastery-filter`);
+            if (searchEl) searchEl.value = ``;
+            if (sysEl) sysEl.value = `All`;
+            if (mastEl) mastEl.value = `All`;
+            renderTable();
+            persistState();
+          });
+
+          box.appendChild(title);
+          box.appendChild(desc);
+          box.appendChild(clearBtn);
+          emptyTd.appendChild(box);
+          emptyTr.appendChild(emptyTd);
+          tbody.appendChild(emptyTr);
+          updateMetrics();
+          return;
+        }
+
+        visibleRows.forEach((med, rowIdx) => {
+          const tr = document.createElement(`tr`);
+
+          // Column 0: Drug Name + Mastery button + Cover/Uncover Row button
+          const nameTd = document.createElement(`td`);
+          const cellInner = document.createElement(`div`);
+          cellInner.className = `drug-cell-inner`;
+
+          const drugTitle = document.createElement(`div`);
+          drugTitle.className = `drug-title`;
+          drugTitle.textContent = med.name;
+
+          const controls = document.createElement(`div`);
+          controls.className = `drug-controls`;
+
+          const currentMastery = getMastery(med.id);
+          const masteryBtn = document.createElement(`button`);
+          masteryBtn.type = `button`;
+          masteryBtn.className = `mastery-btn`;
+          masteryBtn.dataset.level = currentMastery;
+          masteryBtn.dataset.row = String(rowIdx);
+          masteryBtn.dataset.col = `0`;
+          masteryBtn.textContent = currentMastery;
+          masteryBtn.setAttribute(`aria-label`, `Mastery status for ` + med.name + `: ` + currentMastery + `. Activate to cycle status.`);
+          masteryBtn.addEventListener(`click`, function () {
+            const curr = getMastery(med.id);
+            const next = MASTERY_CYCLE[(MASTERY_CYCLE.indexOf(curr) + 1) % MASTERY_CYCLE.length];
+            masteryMap[med.id] = next;
+            masteryBtn.dataset.level = next;
+            masteryBtn.textContent = next;
+            masteryBtn.setAttribute(`aria-label`, `Mastery status for ` + med.name + `: ` + next + `. Activate to cycle status.`);
+            if (filters.mastery !== `All` && next !== filters.mastery) {
+              renderTable();
+            } else {
+              updateMetrics();
+            }
+            persistState();
+          });
+
+          const allOpen = REVEAL_COLUMNS.every((c) => isCellRevealed(med.id, c.key));
+          const rowBtn = document.createElement(`button`);
+          rowBtn.type = `button`;
+          rowBtn.className = `row-toggle-btn`;
+          rowBtn.dataset.row = String(rowIdx);
+          rowBtn.dataset.col = `0`;
+          rowBtn.textContent = allOpen ? `Cover Row` : `Uncover Row`;
+          rowBtn.setAttribute(`aria-label`, (allOpen ? `Cover all cells for ` : `Uncover all cells for `) + med.name);
+          rowBtn.addEventListener(`click`, function () {
+            const currentlyAllOpen = REVEAL_COLUMNS.every((c) => isCellRevealed(med.id, c.key));
+            const nextOpen = !currentlyAllOpen;
+            REVEAL_COLUMNS.forEach((c) => setCellRevealed(med.id, c.key, nextOpen));
+            const rowButtons = tr.querySelectorAll(`button.reveal-cell`);
+            rowButtons.forEach((btn) => {
+              btn.dataset.revealed = nextOpen ? `true` : `false`;
+              btn.setAttribute(`aria-expanded`, nextOpen ? `true` : `false`);
+            });
+            updateRowToggleLabel(tr, med);
+            updateMetrics();
+            persistState();
+          });
+
+          controls.appendChild(masteryBtn);
+          controls.appendChild(rowBtn);
+          cellInner.appendChild(drugTitle);
+          cellInner.appendChild(controls);
+          nameTd.appendChild(cellInner);
+          tr.appendChild(nameTd);
+
+          // Columns 1..5: Click-to-reveal clinical study cells
+          REVEAL_COLUMNS.forEach((col, cOffset) => {
+            const colIdx = cOffset + 1;
+            const td = document.createElement(`td`);
+            const revealed = isCellRevealed(med.id, col.key);
+
+            const cellBtn = document.createElement(`button`);
+            cellBtn.type = `button`;
+            cellBtn.className = `reveal-cell`;
+            cellBtn.dataset.row = String(rowIdx);
+            cellBtn.dataset.col = String(colIdx);
+            cellBtn.dataset.revealed = revealed ? `true` : `false`;
+            cellBtn.setAttribute(`aria-expanded`, revealed ? `true` : `false`);
+            cellBtn.setAttribute(`aria-label`, med.name + ` — ` + col.label + (revealed ? ` (revealed)` : ` (covered, activate to reveal)`));
+
+            const coverLabel = document.createElement(`span`);
+            coverLabel.className = `reveal-cover-label`;
+            coverLabel.textContent = col.label;
+
+            const coverSub = document.createElement(`span`);
+            coverSub.className = `reveal-cover-sub`;
+            coverSub.textContent = `Click or press Space`;
+
+            const contentSpan = document.createElement(`span`);
+            contentSpan.className = `reveal-content`;
+            contentSpan.textContent = med[col.key] || ``;
+
+            cellBtn.addEventListener(`click`, function () {
+              const nextState = cellBtn.dataset.revealed !== `true`;
+              setCellRevealed(med.id, col.key, nextState);
+              cellBtn.dataset.revealed = nextState ? `true` : `false`;
+              cellBtn.setAttribute(`aria-expanded`, nextState ? `true` : `false`);
+              cellBtn.setAttribute(`aria-label`, med.name + ` — ` + col.label + (nextState ? ` (revealed)` : ` (covered, activate to reveal)`));
+              updateRowToggleLabel(tr, med);
+              updateMetrics();
+              persistState();
+            });
+
+            cellBtn.appendChild(coverLabel);
+            cellBtn.appendChild(coverSub);
+            cellBtn.appendChild(contentSpan);
+            td.appendChild(cellBtn);
+            tr.appendChild(td);
+          });
+
+          tbody.appendChild(tr);
+        });
+
+        updateMetrics();
+      }
+
+      async function init() {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          try {
+            const saved = await window.notebookAppApi.getAppState();
+            if (saved && typeof saved === `object`) {
+              if (saved.masteryMap && typeof saved.masteryMap === `object`) {
+                masteryMap = saved.masteryMap;
+              }
+              if (saved.revealedMap && typeof saved.revealedMap === `object`) {
+                revealedMap = saved.revealedMap;
+              }
+              if (Array.isArray(saved.customMeds)) {
+                saved.customMeds.forEach((cm) => {
+                  if (cm && cm.id && cm.name && !meds.some((m) => m.id === cm.id)) {
+                    meds.push(cm);
+                  }
+                });
+              }
+              if (saved.filters && typeof saved.filters === `object`) {
+                filters = Object.assign(filters, saved.filters);
+              }
+            }
+          } catch (err) {
+            // Start cleanly with defaults if state retrieval fails
+          }
+        }
+
+        const searchEl = document.getElementById(`search-input`);
+        const systemEl = document.getElementById(`system-filter`);
+        const masteryEl = document.getElementById(`mastery-filter`);
+        const tbodyEl = document.getElementById(`grid-tbody`);
+        const uncoverAllBtn = document.getElementById(`btn-uncover-all`);
+        const coverAllBtn = document.getElementById(`btn-cover-all`);
+        const toggleAddBtn = document.getElementById(`btn-toggle-add`);
+        const cancelAddBtn = document.getElementById(`btn-cancel-add`);
+        const addDrawer = document.getElementById(`add-drawer`);
+        const addForm = document.getElementById(`add-med-form`);
+        const addFeedback = document.getElementById(`add-feedback`);
+        const resetBtn = document.getElementById(`btn-reset-progress`);
+
+        if (searchEl) {
+          searchEl.value = filters.search;
+          searchEl.addEventListener(`input`, function () {
+            filters.search = searchEl.value;
+            renderTable();
+            persistState();
+          });
+        }
+
+        if (systemEl) {
+          systemEl.value = filters.system;
+          systemEl.addEventListener(`change`, function () {
+            filters.system = systemEl.value;
+            renderTable();
+            persistState();
+          });
+        }
+
+        if (masteryEl) {
+          masteryEl.value = filters.mastery;
+          masteryEl.addEventListener(`change`, function () {
+            filters.mastery = masteryEl.value;
+            renderTable();
+            persistState();
+          });
+        }
+
+        if (tbodyEl) {
+          tbodyEl.addEventListener(`keydown`, handleGridKeydown);
+        }
+
+        if (uncoverAllBtn) {
+          uncoverAllBtn.addEventListener(`click`, function () {
+            visibleRows.forEach((med) => {
+              REVEAL_COLUMNS.forEach((col) => setCellRevealed(med.id, col.key, true));
+            });
+            renderTable();
+            persistState();
+          });
+        }
+
+        if (coverAllBtn) {
+          coverAllBtn.addEventListener(`click`, function () {
+            visibleRows.forEach((med) => {
+              REVEAL_COLUMNS.forEach((col) => setCellRevealed(med.id, col.key, false));
+            });
+            renderTable();
+            persistState();
+          });
+        }
+
+        if (toggleAddBtn && addDrawer) {
+          toggleAddBtn.addEventListener(`click`, function () {
+            const isOpen = addDrawer.classList.toggle(`open`);
+            toggleAddBtn.setAttribute(`aria-expanded`, isOpen ? `true` : `false`);
+            if (isOpen) {
+              const firstInput = document.getElementById(`new-name`);
+              if (firstInput) firstInput.focus();
+            }
+          });
+        }
+
+        if (cancelAddBtn && addDrawer && toggleAddBtn) {
+          cancelAddBtn.addEventListener(`click`, function () {
+            addDrawer.classList.remove(`open`);
+            toggleAddBtn.setAttribute(`aria-expanded`, `false`);
+            if (addFeedback) {
+              addFeedback.textContent = ``;
+              addFeedback.removeAttribute(`data-tone`);
+            }
+          });
+        }
+
+        if (addForm) {
+          addForm.addEventListener(`submit`, function (e) {
+            e.preventDefault();
+            const fd = new FormData(addForm);
+            const name = String(fd.get(`name`) || ``).trim();
+            const system = String(fd.get(`system`) || `Cardiovascular`).trim();
+            const drugClass = String(fd.get(`drugClass`) || ``).trim();
+            const use = String(fd.get(`use`) || ``).trim();
+            const howItWorks = String(fd.get(`howItWorks`) || ``).trim();
+            const sideEffects = String(fd.get(`sideEffects`) || ``).trim();
+            const nursing = String(fd.get(`nursing`) || ``).trim();
+
+            if (!name || !drugClass || !use || !howItWorks || !sideEffects || !nursing) {
+              if (addFeedback) {
+                addFeedback.dataset.tone = `error`;
+                addFeedback.textContent = `Please complete all medication fields before saving.`;
+              }
+              return;
+            }
+
+            const slug = `custom-` + Date.now();
+            meds.push({
+              id: slug,
+              name: name,
+              system: system,
+              drugClass: drugClass,
+              use: use,
+              howItWorks: howItWorks,
+              sideEffects: sideEffects,
+              nursing: nursing
+            });
+
+            addForm.reset();
+            if (addFeedback) {
+              addFeedback.dataset.tone = `ok`;
+              addFeedback.textContent = `Added ` + name + ` to your study grid.`;
+            }
+            renderTable();
+            persistState();
+          });
+        }
+
+        if (resetBtn) {
+          resetBtn.addEventListener(`click`, function () {
+            if (resetBtn.dataset.armed !== `true`) {
+              resetBtn.dataset.armed = `true`;
+              resetBtn.textContent = `Click again to reset`;
+              window.setTimeout(function () {
+                if (resetBtn.dataset.armed === `true`) {
+                  resetBtn.dataset.armed = `false`;
+                  resetBtn.textContent = `Reset Progress`;
+                }
+              }, 4000);
+              return;
+            }
+            resetBtn.dataset.armed = `false`;
+            resetBtn.textContent = `Reset Progress`;
+            meds = DEFAULT_MEDS.map((m) => Object.assign({}, m));
+            masteryMap = {};
+            revealedMap = {};
+            filters = { search: ``, system: `All`, mastery: `All` };
+            if (searchEl) searchEl.value = ``;
+            if (systemEl) systemEl.value = `All`;
+            if (masteryEl) masteryEl.value = `All`;
+            renderTable();
+            persistState();
+          });
+        }
+
+        renderTable();
+
+        if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+          window.notebookAppApi.notifyAppReady();
+        }
+      }
+
+      if (document.readyState === `loading`) {
+        document.addEventListener(`DOMContentLoaded`, init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
